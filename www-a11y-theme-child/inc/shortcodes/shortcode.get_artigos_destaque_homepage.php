@@ -46,7 +46,7 @@ function get_artigos_destaque_homepage(): string
 
         $slide = '<h3 class="info_title destaque-titulo h2 mb-3"><a href="' . esc_url($link) . '">' . $post->post_title . '</a></h3>'
             . ($image !== '' ? '<div class="destaque-imagem-coluna">' . $image . '</div>' : '')
-            . '<p class="info_content destaque-descricao mb-3">' . get_the_excerpt($post) . '</p>'
+            . '<div class="info_content destaque-descricao mb-3">' . ama_carrossel_descricao($post) . '</div>'
             . '<div class="btn_more_infos destaque-botao"><a class="ama btn btn-primary" title="' . esc_attr(wp_strip_all_tags($post->post_title)) . '" href="' . esc_url($link) . '">' . ($button !== '' ? esc_html($button) : 'Ler mais') . '</a></div>';
 
         $output .= '<div class="carousel-item' . ($x === 0 ? ' active' : '') . '">'
@@ -73,6 +73,41 @@ function get_artigos_destaque_homepage(): string
     return $output;
 }
 add_shortcode('get_artigos_destaque_homepage', 'get_artigos_destaque_homepage');
+
+/**
+ * Descrição do slide (issue #79): o excerto do artigo, que pode ter vários parágrafos.
+ *
+ * Vai dentro de um <div> e não de um <p>: um <p> dentro de outro fecha o primeiro e cada
+ * parágrafo passava a ser uma célula solta da grelha do slide. Ficam só as marcas de texto
+ * (negrito, itálico, abreviaturas, idioma, ligações); blocos, imagens e formulários colados
+ * no excerto são retirados, e as quebras de linha passam a parágrafos.
+ */
+function ama_carrossel_descricao(WP_Post $post): string
+{
+    $atributos_lang = ['lang' => true, 'xml:lang' => true, 'dir' => true];
+    $permitidas     = [
+        'p'      => $atributos_lang,
+        'br'     => [],
+        'strong' => $atributos_lang,
+        'b'      => $atributos_lang,
+        'em'     => $atributos_lang,
+        'i'      => $atributos_lang,
+        'span'   => $atributos_lang,
+        'abbr'   => $atributos_lang + ['title' => true],
+        'cite'   => $atributos_lang,
+        'q'      => $atributos_lang + ['cite' => true],
+        'code'   => $atributos_lang,
+        'sup'    => [],
+        'sub'    => [],
+        'a'      => $atributos_lang + ['href' => true, 'hreflang' => true, 'title' => true],
+    ];
+
+    // <script> e <style> saem com o conteúdo (o wp_kses só tira as marcas).
+    $texto = preg_replace('@<(script|style)[^>]*?>.*?</\\1>@si', '', get_the_excerpt($post));
+    $texto = trim(wp_kses($texto, $permitidas));
+
+    return $texto === '' ? '' : wpautop($texto);
+}
 
 /**
  * Campo do artigo para a imagem do slide (ACF, definido aqui para ficar no código).

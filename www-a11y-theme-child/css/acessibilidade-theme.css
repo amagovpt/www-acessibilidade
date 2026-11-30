@@ -105,6 +105,15 @@
     }
 }
 
+/* Descrição com vários parágrafos (issue #79): espaço só entre eles, não no fim */
+#carousel_highlights_articles .destaque-descricao p {
+    margin: 0 0 0.75rem;
+}
+
+#carousel_highlights_articles .destaque-descricao p:last-child {
+    margin-bottom: 0;
+}
+
 .carousel-indicators li:hover:not(.active){
 	animation-name: exampleCarousel;
 	animation-duration: 0.5s;
